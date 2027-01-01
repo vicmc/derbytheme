@@ -40,19 +40,9 @@ replacements = [
 ("""        else
         {
             sfo = new ParamSfo();
-            if (isSystemTheme)
-            {
-                // PS4 system software themes require ATTRIBUTE=0, CATEGORY=ac and IRO_TAG=2.
-                sfo.SetInt("ATTRIBUTE", 0);
-                sfo.SetInt("IRO_TAG", 2);
-                sfo.SetString("CONTENT_VER", project.Version, 0x8);
-            }
-            else
-            {
-                sfo.SetInt("APP_TYPE", 1);
-                sfo.SetString("APP_VER", project.AppVersion, 0x8);
-                sfo.SetInt("ATTRIBUTE", 0x00800002);
-            }
+            sfo.SetInt("APP_TYPE", 1);
+            sfo.SetString("APP_VER", project.AppVersion, 0x8);
+            sfo.SetInt("ATTRIBUTE", 0x00800002);
             sfo.SetInt("ATTRIBUTE2", 0);
             sfo.SetString("CATEGORY", category, 0x4);
             sfo.SetString("CONTENT_ID", project.ContentId, 0x30);
