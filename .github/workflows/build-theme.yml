@@ -48,13 +48,21 @@ jobs:
       - name: Publish OrbisPkgTool CLI
         run: dotnet publish tools/OrbisPkgTool/OrbisPkgTool/OrbisPkgTool.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o tools/orbis-publish
 
-      - name: Build and structurally validate PS4 theme PKG
+      - name: Build and validate PS4 system-theme PKG metadata
         shell: pwsh
         run: |
           & "tools/orbis-publish/OrbisPkgTool.exe" build "dist/DERBY_GAME_CENTER_PS4/DERBY_GAME_CENTER.gp4" "dist/DERBY_GAME_CENTER_PS4/Image0" --out "dist/DERBY_GAME_CENTER_PS4.pkg" --validate --manifest "dist/DERBY_GAME_CENTER_PS4.pkg.json"
           if ($LASTEXITCODE -ne 0) { throw "PKG build or structural validation failed." }
-          & "tools/orbis-publish/OrbisPkgTool.exe" info "dist/DERBY_GAME_CENTER_PS4.pkg"
+
+          $info = & "tools/orbis-publish/OrbisPkgTool.exe" info "dist/DERBY_GAME_CENTER_PS4.pkg" 2>&1 | Out-String
+          $info | Tee-Object -FilePath "dist/DERBY_GAME_CENTER_PS4.pkg-info.txt"
           if ($LASTEXITCODE -ne 0) { throw "PKG inspection failed." }
+          if ($info -notmatch '(?im)^Type\s*:\s*.*theme') { throw "PKG is not identified as a PS4 system theme. Refusing to publish." }
+          if ($info -notmatch '(?im)^Category\s*:\s*ac\s*$') { throw "PKG CATEGORY is not ac. Refusing to publish." }
+          if ($info -notmatch '(?im)^Content type\s*:\s*0x1B\b') { throw "PKG content type is not AC (0x1B). Refusing to publish." }
+
+          & "tools/orbis-publish/OrbisPkgTool.exe" verify "dist/DERBY_GAME_CENTER_PS4.pkg"
+          if ($LASTEXITCODE -ne 0) { throw "PKG integrity verification failed." }
 
       - name: Upload final PKG candidate and source workspace
         uses: actions/upload-artifact@v4
@@ -63,6 +71,7 @@ jobs:
           path: |
             dist/DERBY_GAME_CENTER_PS4.pkg
             dist/DERBY_GAME_CENTER_PS4.pkg.json
+            dist/DERBY_GAME_CENTER_PS4.pkg-info.txt
             dist/DERBY_GAME_CENTER_PS4_THEME_WORKSPACE.zip
             dist/DERBY_GAME_CENTER_PS4/DERBY_GAME_CENTER.gp4
           if-no-files-found: error
