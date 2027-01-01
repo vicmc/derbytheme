@@ -233,11 +233,11 @@ def main():
     ET.SubElement(volume,"volume_type").text="pkg_ps4_theme"
     ET.SubElement(volume,"volume_id").text=""
     ET.SubElement(volume,"volume_ts").text=datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    ET.SubElement(volume,"package",{"content_id":CONTENT_ID,"passcode":"0"*32})
+    ET.SubElement(volume,"package",{"content_id":CONTENT_ID,"passcode":"0"*32,"title_id":TITLE_ID,"title":NAME,"version":"01.00"})
     files=ET.SubElement(project,"files",{"img_no":"0"})
     for p in sorted(image0.rglob("*")):
         if p.is_file():
-            ET.SubElement(files,"file",{"targ_path":p.relative_to(image0).as_posix(),"orig_path":str(p.resolve()).replace("/","\\")})
+            ET.SubElement(files,"file",{"targ_path":p.relative_to(image0).as_posix(),"orig_path":p.relative_to(image0).as_posix()})
     dirs={}
     for p in sorted(image0.rglob("*")):
         if p.is_dir():
