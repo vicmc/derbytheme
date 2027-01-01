@@ -43,8 +43,12 @@ for key, expected in required.items():
     if actual != expected:
         raise SystemExit(f"ERROR: {key} must be {expected!r}, got {actual!r}")
 
-for key in ("APP_TYPE", "APP_VER"):
+for key in ("APP_TYPE", "APP_VER", "DOWNLOAD_DATA_SIZE", "PARENTAL_LEVEL",
+            "REMOTE_PLAY_KEY_ASSIGN", "SYSTEM_VER"):
     if key in values:
         raise SystemExit(f"ERROR: application-only field {key} must not exist in a system-theme SFO")
 
-print("PASS: PARAM.SFO has system-theme identity and no application identity fields.")
+if any(key.startswith("SERVICE_ID_ADDCONT_ADD_") or key.startswith("USER_DEFINED_PARAM_") for key in values):
+    raise SystemExit("ERROR: application/add-on-only fields found in system-theme SFO")
+
+print("PASS: PARAM.SFO matches the system-theme profile and contains no application/add-on fields.")
