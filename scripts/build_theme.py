@@ -15,7 +15,7 @@ ASSETS = ROOT / "assets"
 OUT = ROOT / "dist"
 NAME = "DERBY GAME CENTER"
 TITLE_ID = "CUSA00000"
-CONTENT_ID = "UP9000-CUSA00000_00-DERBYTHEME000001"
+CONTENT_ID = "UP9000-CUSA00000_00-DERBYTHEME000002"
 GOLD = (255, 195, 40, 255)
 PALE_GOLD = (255, 225, 135, 255)
 BLUE = (0, 155, 255, 255)
@@ -207,6 +207,8 @@ def main():
     (image0/"sound").mkdir(parents=True)
     bg.save(image0/"texture/background/homescreen.png", "PNG", optimize=True)
     bg.save(image0/"texture/background/functionscreen.png", "PNG", optimize=True)
+    # Static PS4 themes also use the dedicated top function-area background strip.
+    bg.crop((0, 0, 1920, 164)).save(image0/"texture/background/functionareabar.png", "PNG", optimize=True)
     bg.resize((740,416),Image.Resampling.LANCZOS).save(image0/"texture/preview.png","PNG",optimize=True)
     bg.resize((512,512),Image.Resampling.LANCZOS).save(image0/"sce_sys/icon0.png","PNG",optimize=True)
     bg.save(image0/"sce_sys/pic1.png","PNG",optimize=True)
