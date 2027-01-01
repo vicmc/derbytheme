@@ -1,4 +1,4 @@
-name: Build DERBY GAME CENTER PS4 theme workspace
+name: Build DERBY GAME CENTER PS4 theme PKG
 
 on:
   workflow_dispatch:
@@ -13,30 +13,57 @@ permissions:
   contents: read
 
 jobs:
-  build-theme-workspace:
-    runs-on: ubuntu-latest
+  build-theme-pkg:
+    runs-on: windows-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout DERBY theme project
         uses: actions/checkout@v4
+
+      - name: Checkout open-source OrbisPkgTool
+        uses: actions/checkout@v4
+        with:
+          repository: pearlxcore/OrbisPkgTool
+          ref: f959e01f963ef8b35b019bb61b73a7fa5d087286
+          path: tools/OrbisPkgTool
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Install image library
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install artwork dependency
         run: python -m pip install --disable-pip-version-check Pillow
 
-      - name: Build theme workspace
+      - name: Generate PS4 theme assets and GP4
         run: python scripts/build_theme.py
 
-      - name: Upload theme workspace artifact
+      - name: Patch builder for PS4 system-theme metadata
+        run: python scripts/patch_orbis_theme_builder.py
+
+      - name: Publish OrbisPkgTool CLI
+        run: dotnet publish tools/OrbisPkgTool/OrbisPkgTool/OrbisPkgTool.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o tools/orbis-publish
+
+      - name: Build and structurally validate PS4 theme PKG
+        shell: pwsh
+        run: |
+          & "tools/orbis-publish/OrbisPkgTool.exe" build "dist/DERBY_GAME_CENTER_PS4/DERBY_GAME_CENTER.gp4" "dist/DERBY_GAME_CENTER_PS4/Image0" --out "dist/DERBY_GAME_CENTER_PS4.pkg" --validate --manifest "dist/DERBY_GAME_CENTER_PS4.pkg.json"
+          if ($LASTEXITCODE -ne 0) { throw "PKG build or structural validation failed." }
+          & "tools/orbis-publish/OrbisPkgTool.exe" info "dist/DERBY_GAME_CENTER_PS4.pkg"
+          if ($LASTEXITCODE -ne 0) { throw "PKG inspection failed." }
+
+      - name: Upload final PKG candidate and source workspace
         uses: actions/upload-artifact@v4
         with:
-          name: DERBY-GAME-CENTER-PS4-THEME-WORKSPACE
+          name: DERBY-GAME-CENTER-PS4-PKG
           path: |
+            dist/DERBY_GAME_CENTER_PS4.pkg
+            dist/DERBY_GAME_CENTER_PS4.pkg.json
             dist/DERBY_GAME_CENTER_PS4_THEME_WORKSPACE.zip
             dist/DERBY_GAME_CENTER_PS4/DERBY_GAME_CENTER.gp4
-            dist/DERBY_GAME_CENTER_PS4/BUILD_README.txt
           if-no-files-found: error
           retention-days: 14
