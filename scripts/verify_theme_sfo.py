@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the PS4 system-theme identity fields in an extracted PARAM.SFO."""
+"""Verify the PS4 system-theme identity in a PARAM.SFO."""
 from pathlib import Path
 import struct
 import sys
@@ -30,11 +30,21 @@ for i in range(count):
     elif fmt in (0x0204, 0x0004):
         values[key] = payload.split(b"\0", 1)[0].decode("utf-8", "replace")
 
-required = {"ATTRIBUTE": 0, "CATEGORY": "ac", "IRO_TAG": 2}
+required = {
+    "ATTRIBUTE": 0,
+    "CATEGORY": "ac",
+    "IRO_TAG": 2,
+    "FORMAT": "obs",
+    "CONTENT_VER": "01.00",
+}
 for key, expected in required.items():
     actual = values.get(key)
     print(f"{key}={actual!r}")
     if actual != expected:
         raise SystemExit(f"ERROR: {key} must be {expected!r}, got {actual!r}")
 
-print("PASS: PARAM.SFO identifies a PS4 System Software theme (ATTRIBUTE=0, CATEGORY=ac, IRO_TAG=2).")
+for key in ("APP_TYPE", "APP_VER"):
+    if key in values:
+        raise SystemExit(f"ERROR: application-only field {key} must not exist in a system-theme SFO")
+
+print("PASS: PARAM.SFO has system-theme identity and no application identity fields.")
