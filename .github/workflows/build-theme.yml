@@ -57,9 +57,14 @@ jobs:
           $info = & "tools/orbis-publish/OrbisPkgTool.exe" info "dist/DERBY_GAME_CENTER_PS4.pkg" 2>&1 | Out-String
           $info | Tee-Object -FilePath "dist/DERBY_GAME_CENTER_PS4.pkg-info.txt"
           if ($LASTEXITCODE -ne 0) { throw "PKG inspection failed." }
-          if ($info -notmatch '(?im)^Type\s*:\s*.*theme') { throw "PKG is not identified as a PS4 system theme. Refusing to publish." }
-          if ($info -notmatch '(?im)^Category\s*:\s*ac\s*$') { throw "PKG CATEGORY is not ac. Refusing to publish." }
+          # OrbisPkgTool labels every 0x1B package as "Dlc" in its summary.
+          # PS4 distinguishes system themes from ordinary add-ons by PARAM.SFO:
+          # ATTRIBUTE=0, CATEGORY=ac, IRO_TAG=2.
           if ($info -notmatch '(?im)^Content type\s*:\s*0x1B\b') { throw "PKG content type is not AC (0x1B). Refusing to publish." }
+
+          & "tools/orbis-publish/OrbisPkgTool.exe" extract "dist/DERBY_GAME_CENTER_PS4.pkg" "dist/pkg-extracted"
+          if ($LASTEXITCODE -ne 0) { throw "Could not extract PKG for PARAM.SFO inspection." }
+          python scripts/verify_theme_sfo.py "dist/pkg-extracted/sce_sys/param.sfo"
 
           & "tools/orbis-publish/OrbisPkgTool.exe" verify "dist/DERBY_GAME_CENTER_PS4.pkg"
           if ($LASTEXITCODE -ne 0) { throw "PKG integrity verification failed." }
@@ -72,6 +77,7 @@ jobs:
             dist/DERBY_GAME_CENTER_PS4.pkg
             dist/DERBY_GAME_CENTER_PS4.pkg.json
             dist/DERBY_GAME_CENTER_PS4.pkg-info.txt
+            dist/pkg-extracted/sce_sys/param.sfo
             dist/DERBY_GAME_CENTER_PS4_THEME_WORKSPACE.zip
             dist/DERBY_GAME_CENTER_PS4/DERBY_GAME_CENTER.gp4
           if-no-files-found: error
