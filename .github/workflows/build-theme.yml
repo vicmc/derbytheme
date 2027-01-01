@@ -76,6 +76,12 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "PS4 system-theme PARAM.SFO verification failed: $($sfo.FullName)" }
           }
 
+          python scripts/verify_theme_package_tree.py "dist/pkg-extracted"
+          if ($LASTEXITCODE -ne 0) { throw "Extracted theme package layout verification failed." }
+          Get-ChildItem -Path "dist/pkg-extracted" -Recurse -File |
+            ForEach-Object { $_.FullName.Substring((Resolve-Path "dist/pkg-extracted").Path.Length + 1) } |
+            Sort-Object | Set-Content "dist/DERBY_GAME_CENTER_PS4-extracted-files.txt"
+
           & "tools/orbis-publish/OrbisPkgTool.exe" verify "dist/DERBY_GAME_CENTER_PS4.pkg"
           if ($LASTEXITCODE -ne 0) { throw "PKG integrity verification failed." }
           if ($LASTEXITCODE -ne 0) { throw "PKG integrity verification failed." }
