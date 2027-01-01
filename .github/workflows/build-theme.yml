@@ -52,6 +52,9 @@ jobs:
       - name: Build and validate PS4 system-theme PKG metadata
         shell: pwsh
         run: |
+          python scripts/verify_theme_sfo.py "dist/DERBY_GAME_CENTER_PS4/Image0/sce_sys/param.sfo"
+          if ($LASTEXITCODE -ne 0) { throw "Source theme PARAM.SFO verification failed." }
+
           & "tools/orbis-publish/OrbisPkgTool.exe" build "dist/DERBY_GAME_CENTER_PS4/DERBY_GAME_CENTER.gp4" "dist/DERBY_GAME_CENTER_PS4/Image0" --out "dist/DERBY_GAME_CENTER_PS4.pkg" --validate --manifest "dist/DERBY_GAME_CENTER_PS4.pkg.json"
           if ($LASTEXITCODE -ne 0) { throw "PKG build or structural validation failed." }
 
@@ -65,10 +68,13 @@ jobs:
 
           & "tools/orbis-publish/OrbisPkgTool.exe" extract "dist/DERBY_GAME_CENTER_PS4.pkg" "dist/pkg-extracted"
           if ($LASTEXITCODE -ne 0) { throw "Could not extract PKG for PARAM.SFO inspection." }
-          $sfo = Get-ChildItem -Path "dist/pkg-extracted" -Filter "param.sfo" -Recurse | Select-Object -First 1
-          if (-not $sfo) { throw "Extracted PKG does not contain param.sfo; cannot verify theme identity." }
-          python scripts/verify_theme_sfo.py $sfo.FullName
-          if ($LASTEXITCODE -ne 0) { throw "PS4 system-theme PARAM.SFO verification failed." }
+          $sfos = @(Get-ChildItem -Path "dist/pkg-extracted" -Filter "param.sfo" -Recurse)
+          if ($sfos.Count -lt 1) { throw "Extracted PKG does not contain param.sfo; cannot verify theme identity." }
+          foreach ($sfo in $sfos) {
+            Write-Host "Checking extracted SFO: $($sfo.FullName)"
+            python scripts/verify_theme_sfo.py $sfo.FullName
+            if ($LASTEXITCODE -ne 0) { throw "PS4 system-theme PARAM.SFO verification failed: $($sfo.FullName)" }
+          }
 
           & "tools/orbis-publish/OrbisPkgTool.exe" verify "dist/DERBY_GAME_CENTER_PS4.pkg"
           if ($LASTEXITCODE -ne 0) { throw "PKG integrity verification failed." }
