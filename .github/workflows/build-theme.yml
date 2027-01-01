@@ -1,0 +1,42 @@
+name: Build DERBY GAME CENTER PS4 theme workspace
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "assets/**"
+      - "scripts/**"
+      - ".github/workflows/build-theme.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-theme-workspace:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install image library
+        run: python -m pip install --disable-pip-version-check Pillow
+
+      - name: Build theme workspace
+        run: python scripts/build_theme.py
+
+      - name: Upload theme workspace artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DERBY-GAME-CENTER-PS4-THEME-WORKSPACE
+          path: |
+            dist/DERBY_GAME_CENTER_PS4_THEME_WORKSPACE.zip
+            dist/DERBY_GAME_CENTER_PS4/DERBY_GAME_CENTER.gp4
+            dist/DERBY_GAME_CENTER_PS4/BUILD_README.txt
+          if-no-files-found: error
+          retention-days: 14
